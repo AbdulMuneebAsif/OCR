@@ -3,6 +3,7 @@ import hashlib
 import hmac
 import os
 import secrets
+import time
 import uuid
 from pathlib import Path
 
@@ -17,6 +18,8 @@ from app.export import to_csv, to_xlsx
 from app.extract import FIELDS, flags
 
 MAX_BYTES = 10 * 1024 * 1024
+MAX_FAILED_LOGINS = 5
+LOCKOUT_SECONDS = 15 * 60
 MAGIC = {".png": b"\x89PNG", ".jpg": b"\xff\xd8\xff", ".jpeg": b"\xff\xd8\xff", ".pdf": b"%PDF"}
 XLSX = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
 templates = Jinja2Templates(directory=Path(__file__).parent / "templates")
@@ -40,6 +43,9 @@ def create_app(database_url: str, upload_dir, secret: str, secure_cookies: bool 
     app = FastAPI(docs_url=None, redoc_url=None, openapi_url=None)
     app.add_middleware(SessionMiddleware, secret_key=secret, https_only=secure_cookies, same_site="lax")
     app.state.Session = Session
+    app.state.clock = time.monotonic
+    # Per process and lost on restart; use a shared store if you run several.
+    failures: dict[tuple[str, str], list[float]] = {}
 
     @app.middleware("http")
     async def security_headers(request: Request, call_next):
@@ -88,9 +94,17 @@ def create_app(database_url: str, upload_dir, secret: str, secure_cookies: bool 
 
     @app.post("/login", dependencies=[Depends(check_csrf)])
     def login(request: Request, email: str = Form(""), password: str = Form(""), s=Depends(db)):
-        user = s.scalar(select(User).where(User.email == email.strip().lower()))
+        email = email.strip().lower()
+        key = (request.client.host if request.client else "", email)
+        now = app.state.clock()
+        recent = [t for t in failures.get(key, []) if now - t < LOCKOUT_SECONDS]
+        if len(recent) >= MAX_FAILED_LOGINS:
+            return page(request, "login.html", 429, error="Too many attempts. Try again in 15 minutes.")
+        user = s.scalar(select(User).where(User.email == email))
         if user is None or not check_password(password, user.password_hash):
+            failures[key] = [*recent, now]
             return page(request, "login.html", 401, error="Wrong email or password.")
+        failures.pop(key, None)
         return sign_in(request, user)
 
     @app.post("/signup", dependencies=[Depends(check_csrf)])

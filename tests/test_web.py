@@ -1,10 +1,14 @@
+import os
 import re
+import time
 
 import pytest
 from fastapi.testclient import TestClient
 
-from app.db import Document
-from app.main import MAX_BYTES, create_app
+from sqlalchemy import create_engine
+
+from app.db import Base, Document
+from app.main import LOCKOUT_SECONDS, MAX_BYTES, create_app
 from app.worker import process_next
 
 PNG = b"\x89PNG\r\n\x1a\n" + b"0" * 20
@@ -17,7 +21,13 @@ class FakeExtractor:
 
 @pytest.fixture
 def app(tmp_path):
-    return create_app(f"sqlite:///{tmp_path}/t.db", tmp_path / "uploads", "test-secret", secure_cookies=False)
+    url = os.environ.get("TEST_DATABASE_URL")  # a throwaway database: it is wiped
+    if url:
+        engine = create_engine(url)
+        Base.metadata.drop_all(engine)
+        engine.dispose()
+    return create_app(url or f"sqlite:///{tmp_path}/t.db", tmp_path / "uploads", "test-secret",
+                      secure_cookies=False)
 
 
 def token(client, url="/"):
@@ -98,3 +108,17 @@ def test_login_and_logout(app):
     client.post("/login", data={"csrf": token(client, "/login"), "email": "a@example.com",
                                 "password": "long-password"})
     assert "Upload" in client.get("/").text
+
+
+def test_repeated_wrong_passwords_are_blocked(app):
+    signed_in(app, "a@example.com")
+    client = TestClient(app)
+
+    def attempt(password):
+        data = {"csrf": token(client, "/login"), "email": "a@example.com", "password": password}
+        return client.post("/login", data=data, follow_redirects=False).status_code
+
+    assert [attempt("nope") for _ in range(5)] == [401] * 5
+    assert attempt("long-password") == 429
+    app.state.clock = lambda: time.monotonic() + LOCKOUT_SECONDS + 1
+    assert attempt("long-password") == 303

@@ -21,4 +21,4 @@ Settings: `DATABASE_URL` (default SQLite; `postgresql+psycopg://...` for Postgre
 ## Before real customers
 - Measure accuracy on real documents. The parser handles simple English layouts only.
 - Serve over HTTPS, with disk encryption and a request size limit at the proxy.
-- Add login rate limiting, password reset and database migrations.
+- Add password reset and database migrations.
