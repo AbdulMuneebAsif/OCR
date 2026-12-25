@@ -63,3 +63,22 @@ onSubmit('reveal', async (fields, output) => {
   // Served as a generic download so a hidden web page is never opened.
   download(new Blob([data], { type: 'application/octet-stream' }), name, output, name);
 });
+
+function verdict(share) {
+  if (share === null) return 'Cannot tell: this picture has too little colour variation to test.';
+  if (share === 0) return 'No sign of hidden data. Small or scattered messages can still be missed.';
+  return `Suspicious: about ${Math.round(share * 100)}% of the picture looks like it holds hidden data. ` +
+    'Very noisy pictures can also trigger this.';
+}
+
+onSubmit('xray', async (fields, output) => {
+  const plane = document.getElementById('plane');
+  plane.hidden = true;
+  const { canvas, image } = await loadPixels(fields.picture.files[0]);
+  const { share } = XRay.analyse(image.data);
+  plane.width = canvas.width;
+  plane.height = canvas.height;
+  plane.getContext('2d').putImageData(new ImageData(XRay.bitPlane(image.data), canvas.width, canvas.height), 0, 0);
+  plane.hidden = false;
+  output.textContent = `${verdict(share)}\nBelow: the lowest bit of each colour. Look for a band of static at the top.`;
+});

@@ -9,6 +9,7 @@
   section { border: 1px solid #ccc; border-radius: 8px; padding: 0 1rem 1rem; margin-bottom: 1.5rem; }
   label { display: block; margin: .6rem 0; }
   textarea, input[type=password] { display: block; width: 100%; box-sizing: border-box; padding: .4rem; }
+  canvas { max-width: 100%; border: 1px solid #ccc; margin-top: .6rem; }
   button { padding: .4rem 1rem; } output { display: block; margin-top: .6rem; white-space: pre-wrap; overflow-wrap: anywhere; }
 </style>
 <h1>Secret vault</h1>
@@ -36,8 +37,19 @@
   </form>
 </section>
 
+<section>
+  <h2>X-ray</h2>
+  <form id="xray">
+    <label>Picture <input type="file" name="picture" accept="image/*" required></label>
+    <button>Analyse</button>
+    <output></output>
+  </form>
+  <canvas id="plane" hidden></canvas>
+</section>
+
 <p>Send the picture as a file. Apps that compress or resize it will destroy what is hidden.
 The password protects the contents, but analysis can still show that something is hidden.</p>
 <script src="core.js"></script>
+<script src="xray.js"></script>
 <script src="app.js"></script>
 </html>
