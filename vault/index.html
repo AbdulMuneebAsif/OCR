@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' file:; style-src 'unsafe-inline'; img-src blob:">
+<title>Secret vault</title>
+<style>
+  body { font: 16px/1.5 system-ui, sans-serif; max-width: 42rem; margin: 2rem auto; padding: 0 1rem; }
+  section { border: 1px solid #ccc; border-radius: 8px; padding: 0 1rem 1rem; margin-bottom: 1.5rem; }
+  label { display: block; margin: .6rem 0; }
+  textarea, input[type=password] { display: block; width: 100%; box-sizing: border-box; padding: .4rem; }
+  button { padding: .4rem 1rem; } output { display: block; margin-top: .6rem; white-space: pre-wrap; overflow-wrap: anywhere; }
+</style>
+<h1>Secret vault</h1>
+<p>Lock a message or file with a password and hide it inside a picture. Nothing leaves this device.</p>
+
+<section>
+  <h2>Hide</h2>
+  <form id="hide">
+    <label>Picture <input type="file" name="picture" accept="image/*" required></label>
+    <label>Message <textarea name="message" rows="3"></textarea></label>
+    <label>or a small file <input type="file" name="secret"></label>
+    <label>Password (8+ characters) <input type="password" name="password" minlength="8" required></label>
+    <button>Hide and download</button>
+    <output></output>
+  </form>
+</section>
+
+<section>
+  <h2>Reveal</h2>
+  <form id="reveal">
+    <label>Picture <input type="file" name="picture" accept="image/png" required></label>
+    <label>Password <input type="password" name="password" required></label>
+    <button>Reveal</button>
+    <output></output>
+  </form>
+</section>
+
+<p>Send the picture as a file. Apps that compress or resize it will destroy what is hidden.
+The password protects the contents, but analysis can still show that something is hidden.</p>
+<script src="core.js"></script>
+<script src="app.js"></script>
+</html>
