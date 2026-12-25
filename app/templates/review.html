@@ -1,0 +1,29 @@
+{% extends "base.html" %}
+{% block body %}
+<p><a href="/">← All documents</a></p>
+<h1>{{ doc.filename }} ({{ doc.status }})</h1>
+<div class="split">
+  <div>
+    {% if doc.filename.lower().endswith(".pdf") %}<iframe src="/documents/{{ doc.id }}/file" title="Document"></iframe>
+    {% else %}<img src="/documents/{{ doc.id }}/file" alt="Uploaded document">{% endif %}
+  </div>
+  <div>
+    {% if doc.status in ("queued", "processing") %}
+      <p>Still being read. Refresh in a moment.</p>
+    {% else %}
+      <form method="post" action="/documents/{{ doc.id }}">
+        <input type="hidden" name="csrf" value="{{ csrf }}">
+        {% for name in names %}
+        <label class="{{ 'flagged' if name in flagged }}">{{ name.replace("_", " ")|capitalize }}
+          <input name="{{ name }}" value="{{ values.get(name, '') }}"></label>
+        {% endfor %}
+        {% if flagged %}<label><input type="checkbox" name="confirm" value="yes"> I checked the highlighted fields</label>{% endif %}
+        <button>Approve</button>
+      </form>
+    {% endif %}
+    <form method="post" action="/documents/{{ doc.id }}/delete">
+      <input type="hidden" name="csrf" value="{{ csrf }}"><button>Delete document</button>
+    </form>
+  </div>
+</div>
+{% endblock %}

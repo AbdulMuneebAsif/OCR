@@ -1,0 +1,17 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Invoice to spreadsheet</title>
+<style>
+  body { font: 16px/1.5 system-ui, sans-serif; margin: 2rem auto; max-width: 70rem; padding: 0 1rem; }
+  table { border-collapse: collapse; width: 100%; } td, th { border-bottom: 1px solid #ddd; padding: .5rem; text-align: left; }
+  input:not([type=checkbox]):not([type=file]) { display: block; width: 100%; box-sizing: border-box; padding: .4rem; }
+  button { margin: .5rem 0; padding: .4rem 1rem; }
+  .flagged input { border: 2px solid #c60; background: #fff3e0; } .error { color: #b00; }
+  .split { display: flex; gap: 2rem; flex-wrap: wrap; } .split > * { flex: 1 1 20rem; }
+  img, iframe { max-width: 100%; width: 100%; border: 1px solid #ddd; } iframe { height: 40rem; }
+</style>
+{% if error %}<p class="error">{{ error }}</p>{% endif %}
+{% block body %}{% endblock %}
+</html>

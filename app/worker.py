@@ -34,6 +34,13 @@ def process_next(Session, extractor) -> bool:
         return True
 
 
+def requeue_stuck(Session) -> None:
+    """Retry documents left mid-read by a worker that stopped."""
+    with Session() as s:
+        s.execute(update(Document).where(Document.status == "processing").values(status="queued"))
+        s.commit()
+
+
 def purge_expired(Session, days: int) -> None:
     cutoff = datetime.now(timezone.utc).replace(tzinfo=None) - timedelta(days=days)
     with Session() as s:
@@ -47,6 +54,7 @@ def main() -> None:
     Session = make_session(os.environ.get("DATABASE_URL", "sqlite:///app.db"))
     days = int(os.environ.get("RETENTION_DAYS", "90"))
     extractor = TesseractExtractor()
+    requeue_stuck(Session)  # assumes a single worker
     while True:
         if not process_next(Session, extractor):
             purge_expired(Session, days)

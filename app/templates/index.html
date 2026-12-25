@@ -1,0 +1,18 @@
+{% extends "base.html" %}
+{% block body %}
+<form method="post" action="/logout"><input type="hidden" name="csrf" value="{{ csrf }}"><button>Sign out</button></form>
+<h1>Documents</h1>
+<form method="post" action="/upload" enctype="multipart/form-data">
+  <input type="hidden" name="csrf" value="{{ csrf }}">
+  <input type="file" name="files" accept=".pdf,.jpg,.jpeg,.png" multiple required>
+  <button>Upload</button>
+</form>
+<p><a href="/">Refresh status</a> · <a href="/export.xlsx">Export approved to Excel</a> · <a href="/export.csv">CSV</a></p>
+<table>
+  <tr><th>File</th><th>Status</th><th>Vendor</th><th>Total</th></tr>
+  {% for doc in documents %}
+  <tr><td><a href="/documents/{{ doc.id }}">{{ doc.filename }}</a></td><td>{{ doc.status }}</td>
+      <td>{{ doc.fields.get("vendor", "") }}</td><td>{{ doc.fields.get("total", "") }}</td></tr>
+  {% endfor %}
+</table>
+{% endblock %}
